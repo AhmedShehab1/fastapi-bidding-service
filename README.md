@@ -1,12 +1,13 @@
 # FastAPI Bidding Service
 
-A high-performance, real-time bidding service built with FastAPI, Redis, and WebSockets. This application allows users to place bids on items, runs concurrent fraud detection checks, and broadcasts bid updates in real-time across multiple scaled workers using a Redis Pub/Sub backend.
+A high-performance, real-time bidding service built with FastAPI, PostgreSQL, Redis, and WebSockets. This application allows users to place bids on items, runs concurrent fraud detection checks, and broadcasts bid updates in real-time across multiple scaled workers using a Redis Pub/Sub backend.
 
 ## 🏗 Architecture Overview
 
 This project is built to handle high concurrency and distributed scale using the following core technologies:
 
 *   **FastAPI:** Provides the asynchronous REST and WebSocket API layer, handling HTTP request validation and routing.
+*   **PostgreSQL:** Serves as the primary persistent database. It robustly stores all confirmed bids and ensures data integrity via an asynchronous connection pool.
 *   **Redis Pub/Sub:** Acts as the central message broker. Every API worker subscribes to a shared Redis channel. When a bid is placed on any worker, it is published to Redis and fanned out to all workers, ensuring all connected WebSocket clients receive updates instantly regardless of which instance they are connected to.
 *   **WebSockets:** Enables real-time, bi-directional communication with clients to broadcast new bids as soon as they are validated.
 *   **Async/Thread Pool (Fraud Bridge):** Implements a thread pool-based bridge with a bounded semaphore to execute synchronous, CPU/IO-bound fraud detection tasks without blocking the main asynchronous event loop.
@@ -21,7 +22,7 @@ To run this application locally, you will need:
 
 ## 🚀 Quickstart Guide
 
-The easiest way to spin up the application along with its Redis dependency is via Docker Compose:
+The easiest way to spin up the application along with its PostgreSQL and Redis dependencies is via Docker Compose:
 
 1.  **Clone the repository:**
     ```bash
@@ -33,7 +34,7 @@ The easiest way to spin up the application along with its Redis dependency is vi
     ```bash
     docker-compose up -d --build
     ```
-    This will start the FastAPI application on `http://localhost:8000` and a Redis instance.
+    This will start the FastAPI application on `http://localhost:8000`, along with PostgreSQL and Redis instances.
 
 3.  **Check the API Docs:**
     Navigate to [http://localhost:8000/docs](http://localhost:8000/docs) to access the interactive Swagger UI and explore the endpoints.
@@ -42,8 +43,9 @@ The easiest way to spin up the application along with its Redis dependency is vi
 
 If you prefer to run the application locally outside of Docker (e.g., for development):
 
-1.  **Start a local Redis instance:**
+1.  **Start local PostgreSQL and Redis instances:**
     ```bash
+    docker run -p 5432:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=bidding -d postgres:15-alpine
     docker run -p 6379:6379 -d redis:alpine
     ```
 
